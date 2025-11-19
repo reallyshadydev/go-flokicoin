@@ -79,6 +79,7 @@ var (
 	defaultRPCKeyFile  = filepath.Join(defaultHomeDir, "rpc.key")
 	defaultRPCCertFile = filepath.Join(defaultHomeDir, "rpc.cert")
 	defaultLogDir      = filepath.Join(defaultHomeDir, defaultLogDirname)
+	defaultWalletDir   = filepath.Join(defaultDataDir, "wallet")
 )
 
 // runServiceCommand is only set to a real function on Windows.  It is used
@@ -180,6 +181,9 @@ type config struct {
 	Upnp                 bool          `long:"upnp" description:"Use UPnP to map our listening port outside of NAT"`
 	ShowVersion          bool          `short:"V" long:"version" description:"Display version information and exit"`
 	Whitelists           []string      `long:"whitelist" description:"Add an IP network or IP that will not be banned. (eg. 192.168.1.0/24 or ::1)"`
+	Wallet               bool          `long:"wallet" description:"Enable integrated wallet functionality"`
+	WalletDir            string        `long:"walletdir" description:"Directory to store wallet data (default: <datadir>/wallet)"`
+	CreateWallet         bool          `long:"createwallet" description:"Create a new wallet on startup if one doesn't exist"`
 	lookup               func(string) ([]net.IP, error)
 	oniondial            func(string, string, time.Duration) (net.Conn, error)
 	dial                 func(string, string, time.Duration) (net.Conn, error)
