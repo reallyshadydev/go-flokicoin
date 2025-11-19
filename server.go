@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"math"
 	"net"
+	"os"
 	"runtime"
 	"sort"
 	"strconv"
@@ -39,6 +40,7 @@ import (
 	"github.com/flokiorg/go-flokicoin/netsync"
 	"github.com/flokiorg/go-flokicoin/peer"
 	"github.com/flokiorg/go-flokicoin/txscript"
+	"github.com/flokiorg/go-flokicoin/wallet"
 	"github.com/flokiorg/go-flokicoin/wire"
 )
 
@@ -3028,6 +3030,56 @@ func newServer(listenAddrs, agentBlacklist, agentWhitelist []string,
 		})
 	}
 
+	// Initialize wallet if enabled
+	var walletMgr *wallet.Manager
+	if cfg.Wallet {
+		walletDir := cfg.WalletDir
+		if walletDir == "" {
+			walletDir = defaultWalletDir
+		}
+
+		// Create wallet directory if it doesn't exist
+		err := os.MkdirAll(walletDir, 0700)
+		if err != nil {
+			return nil, err
+		}
+
+		// Create chain client for wallet
+		chainClient := wallet.NewServerChainClient(s.chain, s.txMemPool)
+
+		// Create wallet config
+		walletCfg := &wallet.Config{
+			DataDir:     walletDir,
+			ChainParams: chainParams,
+			Chain:       chainClient,
+		}
+
+		// Initialize wallet manager
+		walletMgr = wallet.NewManager(walletCfg)
+
+		// Load or create default wallet
+		_, err = walletMgr.LoadWallet("default")
+		if err != nil {
+			if err == wallet.ErrWalletNotFound {
+				if cfg.CreateWallet {
+					srvrLog.Info("Creating default wallet...")
+					_, err = walletMgr.CreateWallet("default")
+					if err != nil {
+						srvrLog.Warnf("Failed to create default wallet: %v", err)
+					} else {
+						srvrLog.Info("Default wallet created successfully")
+					}
+				} else {
+					srvrLog.Info("No wallet found. Use --createwallet to create one")
+				}
+			} else {
+				srvrLog.Errorf("Failed to load wallet: %v", err)
+			}
+		} else {
+			srvrLog.Info("Wallet loaded successfully")
+		}
+	}
+
 	if !cfg.DisableRPC {
 		// Setup listeners for the configured RPC listen addresses and
 		// TLS settings.
@@ -3055,6 +3107,7 @@ func newServer(listenAddrs, agentBlacklist, agentWhitelist []string,
 			AddrIndex:    s.addrIndex,
 			CfIndex:      s.cfIndex,
 			FeeEstimator: s.feeEstimator,
+			WalletMgr:    walletMgr,
 		})
 		if err != nil {
 			return nil, err

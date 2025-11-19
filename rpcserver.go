@@ -42,6 +42,7 @@ import (
 	"github.com/flokiorg/go-flokicoin/mining/cpuminer"
 	"github.com/flokiorg/go-flokicoin/peer"
 	"github.com/flokiorg/go-flokicoin/txscript"
+	"github.com/flokiorg/go-flokicoin/wallet"
 	"github.com/flokiorg/go-flokicoin/wire"
 	"github.com/gorilla/websocket"
 )
@@ -4518,6 +4519,7 @@ type rpcServer struct {
 	helpCacher             *helpCacher
 	requestProcessShutdown chan struct{}
 	quit                   chan int
+	walletMgr              *wallet.Manager
 }
 
 // httpStatusLine returns a response Status-Line (RFC 2616 Section 6.1)
@@ -5310,6 +5312,9 @@ type rpcserverConfig struct {
 	// Entries are automatically expired after a short TTL or invalidated
 	// when the chain tip changes to prevent stale submissions.
 	AuxCache *AuxCache
+
+	// WalletMgr is the wallet manager for the RPC server.
+	WalletMgr *wallet.Manager
 }
 
 // newRPCServer returns a new instance of the rpcServer struct.
@@ -5321,6 +5326,7 @@ func newRPCServer(config *rpcserverConfig) (*rpcServer, error) {
 		helpCacher:             newHelpCacher(),
 		requestProcessShutdown: make(chan struct{}),
 		quit:                   make(chan int),
+		walletMgr:              config.WalletMgr,
 	}
 	if cfg.RPCUser != "" && cfg.RPCPass != "" {
 		login := cfg.RPCUser + ":" + cfg.RPCPass
@@ -5336,6 +5342,12 @@ func newRPCServer(config *rpcserverConfig) (*rpcServer, error) {
 	rpc.cfg.Chain.Subscribe(rpc.handleBlockchainNotification)
 
 	rpc.cfg.AuxCache = newAuxCache(2 * time.Minute)
+
+	// Register wallet RPC handlers if wallet is enabled
+	if config.WalletMgr != nil && config.WalletMgr.HasWallets() {
+		registerWalletRPCCommands()
+		rpcsLog.Info("Wallet RPC commands registered")
+	}
 
 	return &rpc, nil
 }

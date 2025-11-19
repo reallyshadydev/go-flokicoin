@@ -23,6 +23,7 @@ import (
 	"github.com/flokiorg/go-flokicoin/netsync"
 	"github.com/flokiorg/go-flokicoin/peer"
 	"github.com/flokiorg/go-flokicoin/txscript"
+	"github.com/flokiorg/go-flokicoin/wallet"
 
 	"github.com/jrick/logrotate/rotator"
 )
@@ -70,6 +71,7 @@ var (
 	srvrLog = backendLog.Logger("SRVR")
 	syncLog = backendLog.Logger("SYNC")
 	txmpLog = backendLog.Logger("TXMP")
+	wlltLog = backendLog.Logger("WLLT")
 )
 
 // Initialize package-global logger variables.
@@ -85,6 +87,7 @@ func init() {
 	txscript.UseLogger(scrpLog)
 	netsync.UseLogger(syncLog)
 	mempool.UseLogger(txmpLog)
+	wallet.UseLogger(wlltLog)
 }
 
 // subsystemLoggers maps each subsystem identifier to its associated logger.
@@ -104,6 +107,7 @@ var subsystemLoggers = map[string]log.Logger{
 	"SRVR": srvrLog,
 	"SYNC": syncLog,
 	"TXMP": txmpLog,
+	"WLLT": wlltLog,
 }
 
 // initLogRotator initializes the logging rotater to write logs to logFile and
